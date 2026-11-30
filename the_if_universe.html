@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THE 'IF' UNIVERSE : 교과서 룰렛 & 프롬프트 생성기</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --ink: #111318;
+      --muted: #5c6370;
+      --border: #dcdfe6;
+      --accent: #4f46e5;
+      --accent-soft: #eef2ff;
+      --danger: #e11d48;
+      --success: #059669;
+      --warning: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+    }
+
+    /* Header */
+    header {
+      background: var(--surface);
+      border: 1.5px solid var(--ink);
+      border-radius: 12px;
+      padding: 18px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .title-group h1 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .title-group p {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border-radius: 8px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    .btn-outline {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      color: var(--ink);
+      padding: 10px 14px;
+      font-size: 0.85rem;
+    }
+    .btn-outline:hover:not(:disabled) { border-color: var(--ink); background: #f9fafb; }
+    .btn-outline:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      border: 1.5px solid var(--accent);
+      color: #fff;
+      padding: 11px 18px;
+      font-size: 0.92rem;
+    }
+    .btn-primary:hover:not(:disabled) { background: #4338ca; }
+    .btn-primary:disabled {
+      background: #cbd5e1;
+      border-color: #cbd5e1;
+      cursor: not-allowed;
+    }
+
+    .btn-spin {
+      background: var(--ink);
+      color: #fff;
+      border: none;
+      padding: 14px 28px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-spin:hover:not(:disabled) { background: #272b36; transform: translateY(-1px); }
+    .btn-spin:disabled { opacity: 0.6; cursor: wait; }
+
+    .btn-cheat {
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #92400e;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+    .btn-cheat:hover { background: #fde68a; }
+
+    /* Filter Bar */
+    .filter-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .filter-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-right: 6px;
+    }
+    .filter-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .filter-btn.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+
+    /* Roulette Stage */
+    .roulette-stage {
+      background: var(--surface);
+      border: 1.5px solid var(--ink);
+      border-radius: 12px;
+      padding: 22px;
+    }
+    .slots-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 768px) {
+      .slots-grid { grid-template-columns: 1fr; }
+    }
+    .slot-box {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      background: #fafafa;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 155px;
+    }
+    .slot-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .subject-badge {
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+    }
+    .slot-display {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--ink);
+      text-align: center;
+      padding: 14px 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      min-height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      word-break: keep-all;
+    }
+    .slot-display.rolling {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .slot-footer {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .reroll-info { font-size: 0.78rem; color: var(--muted); }
+    .btn-reroll {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      font-size: 0.78rem;
+    }
+    .btn-reroll:hover:not(:disabled) { border-color: var(--ink); }
+    .btn-reroll:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .spin-controls {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .combined-banner {
+      margin-top: 16px;
+      padding: 14px 18px;
+      background: var(--accent-soft);
+      border: 1.5px solid var(--accent);
+      border-radius: 10px;
+      text-align: center;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    /* Main Workspace Grid */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1.15fr;
+      gap: 16px;
+    }
+    @media (max-width: 900px) {
+      .workspace-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .step-badge {
+      font-size: 0.75rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .badge-locked { background: #fef3c7; color: var(--warning); }
+    .badge-unlocked { background: #d1fae5; color: var(--success); }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .field-header label {
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+    .char-count { font-size: 0.76rem; color: var(--muted); }
+    .char-count.ok { color: var(--success); font-weight: 700; }
+
+    input[type="text"], textarea, select {
+      width: 100%;
+      font-family: inherit;
+      font-size: 0.92rem;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+    }
+    input[type="text"]:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* Persona Builder Chips */
+    .chip-box {
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .chip-guide {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .chip-btn {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+      padding: 4px 8px;
+      font-size: 0.76rem;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .chip-btn:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 8px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      border-radius: 6px;
+    }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    }
+
+    .prompt-editor {
+      min-height: 210px;
+      font-family: 'Consolas', 'Pretendard', monospace;
+      font-size: 0.84rem;
+      line-height: 1.55;
+      background: #f8fafc;
+      resize: vertical;
+    }
+
+    .checklist-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.82rem;
+      background: #f9fafb;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .checklist-box label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 19, 24, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1.5px solid var(--ink);
+      border-radius: 12px;
+      max-width: 680px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal textarea { min-height: 140px; font-size: 0.84rem; }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--ink);
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 200;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <div class="title-group">
+        <h1>🎬 THE 'IF' UNIVERSE : 교과서 룰렛 & 프롬프트 생성기</h1>
+        <p>1~3차시 연계 · 교과 팩트(32종) × 사고 확장 IF 조건(30종) 조합 및 Gemini 프롬프트 설계</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn-outline" onclick="openSettingsModal()">⚙️ 교사용 키워드 설정</button>
+      </div>
+    </header>
+
+    <!-- Subject Filter -->
+    <div class="filter-bar" id="filterBar">
+      <span class="filter-label">과목 필터:</span>
+      <button type="button" class="filter-btn active" onclick="setFilter(this, '전체')">전체 (32)</button>
+      <button type="button" class="filter-btn" onclick="setFilter(this, '역사')">역사</button>
+      <button type="button" class="filter-btn" onclick="setFilter(this, '과학')">과학</button>
+      <button type="button" class="filter-btn" onclick="setFilter(this, '국어')">국어</button>
+      <button type="button" class="filter-btn" onclick="setFilter(this, '사회')">사회</button>
+      <button type="button" class="filter-btn" onclick="setFilter(this, '기술·정보')">기술·정보</button>
+      <button type="button" class="filter-btn" onclick="setFilter(this, '음악·미술')">음악·미술</button>
+    </div>
+
+    <!-- Roulette Stage -->
+    <section class="roulette-stage">
+      <div class="slots-grid">
+        <!-- Slot A -->
+        <div class="slot-box">
+          <div class="slot-header">
+            <span>SLOT A · 교과서 속 팩트 (32종)</span>
+            <span class="subject-badge" id="slotASubject">준비됨</span>
+          </div>
+          <div class="slot-display" id="slotADisplay">돌리기 버튼을 눌러주세요</div>
+          <div class="slot-footer">
+            <span class="reroll-info" id="rerollAInfo">리롤 기회: 1회 남음</span>
+            <button type="button" class="btn-reroll" id="rerollABtn" onclick="rerollA()" disabled>🔄 A만 다시 돌리기</button>
+          </div>
+        </div>
+
+        <!-- Slot B -->
+        <div class="slot-box">
+          <div class="slot-header">
+            <span>SLOT B · 사고 확장 IF 조건 (30종)</span>
+            <span class="subject-badge">상상력 확장</span>
+          </div>
+          <div class="slot-display" id="slotBDisplay">돌리기 버튼을 눌러주세요</div>
+          <div class="slot-footer">
+            <span class="reroll-info" id="rerollBInfo">리롤 기회: 1회 남음</span>
+            <button type="button" class="btn-reroll" id="rerollBBtn" onclick="rerollB()" disabled>🔄 B만 다시 돌리기</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="spin-controls">
+        <button type="button" class="btn-spin" id="spinAllBtn" onclick="spinAll()">🎰 전체 돌리기 (SPIN)</button>
+      </div>
+
+      <div class="combined-banner" id="combinedBanner">
+        👆 먼저 [전체 돌리기]를 눌러 나만의 '만약의 세계' 주제를 뽑아보세요!
+      </div>
+    </section>
+
+    <!-- Workspace Grid -->
+    <div class="workspace-grid">
+      <!-- Left: Student Input Gate -->
+      <section class="card">
+        <div class="card-title">
+          <span>1단계 · 감독의 세계관 & 페르소나 입력</span>
+          <span class="step-badge badge-locked" id="gateBadge">🔒 잠금 (각 10자 이상 입력)</span>
+        </div>
+
+        <div class="field-group">
+          <div class="field-header">
+            <label for="changeInput">① 이 세계에서 가장 달라지는 것 (인과관계)</label>
+            <button type="button" class="btn-cheat" onclick="fillCheatChange()">🎲 예시 자동 채우기</button>
+          </div>
+          <input type="text" id="changeInput" oninput="updatePromptWorkspace()" placeholder="예: 동물이 사료 대신 햇빛을 에너지로 먹고 구름이 끼면 배고파짐" />
+          <div style="display:flex; justify-content:space-between;">
+            <span style="font-size:0.75rem; color:var(--muted);">💡 예시를 채운 뒤 [괄호] 단어만 내 아이디어로 고쳐보세요!</span>
+            <span class="char-count" id="changeCount">0 / 10자 이상</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-header">
+            <label for="personaInput">② 주인공 비주얼 페르소나 (외형·복장·상태)</label>
+            <button type="button" class="btn-cheat" onclick="fillCheatPersona()">🎲 예시 자동 채우기</button>
+          </div>
+          <input type="text" id="personaInput" oninput="updatePromptWorkspace()" placeholder="예: 교복 위에 검정 후드티를 입고 스마트폰을 꽉 쥔 16세 중3 남학생 민준" />
+          <div style="display:flex; justify-content:space-between;">
+            <span style="font-size:0.75rem; color:var(--muted);">💡 8장 이미지·4개 영상 내내 유지될 주인공의 특징입니다.</span>
+            <span class="char-count" id="personaCount">0 / 10자 이상</span>
+          </div>
+
+          <!-- Quick Persona Builder Chips -->
+          <div class="chip-box">
+            <div class="chip-guide">⚡ 타자 치기 귀찮을 땐? 아래 키워드 칩을 눌러 조립하세요!</div>
+            <div class="chip-list">
+              <button type="button" class="chip-btn" onclick="appendChip('교복 입은 16세 중학생')">+ 교복 입은 16세 중학생</button>
+              <button type="button" class="chip-btn" onclick="appendChip('후드티에 헤드폰을 쓴 소년')">+ 후드티·헤드폰 소년</button>
+              <button type="button" class="chip-btn" onclick="appendChip('조선시대 갓을 쓴 선비')">+ 조선시대 갓 쓴 선비</button>
+              <button type="button" class="chip-btn" onclick="appendChip('낡은 고글을 쓴 AI 로봇')">+ 고글 쓴 AI 로봇</button>
+              <button type="button" class="chip-btn" onclick="appendChip('반짝이는 눈으로 호기심 가득한')">+ 호기심 가득한 표정</button>
+              <button type="button" class="chip-btn" onclick="appendChip('스마트폰을 꽉 쥔 채')">+ 스마트폰을 꽉 쥔 채</button>
+              <button type="button" class="chip-btn" onclick="appendChip('신나서 뛰어가는 모습')">+ 신나서 뛰어가는 모습</button>
+              <button type="button" class="chip-btn" onclick="appendChip('깜짝 놀라 눈이 커진 모습')">+ 깜짝 놀라 눈 커진 모습</button>
+              <button type="button" class="chip-btn" onclick="appendChip('주인공 \'지훈\'')">+ 이름: '지훈'</button>
+              <button type="button" class="chip-btn" onclick="appendChip('주인공 \'서연\'')">+ 이름: '서연'</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-header">
+            <label for="styleSelect">③ 영상 장르 및 시각 스타일 선택</label>
+          </div>
+          <select id="styleSelect" onchange="updatePromptWorkspace()">
+            <option value="부드러운 3D 픽사 애니메이션 스타일 (3D Pixar animation style)">부드러운 3D 애니메이션 스타일</option>
+            <option value="영화 같은 실사 촬영 느낌 (Cinematic live-action film style)">영화 같은 실사 촬영 느낌</option>
+            <option value="지브리 감성의 따뜻한 2D 셀 애니메이션 (Warm 2D anime illustration style)">지브리 감성 2D 일러스트</option>
+            <option value="한국 전통 수묵화 및 동양화풍 (Traditional Korean ink wash painting style)">한국 전통 수묵화·동양화풍</option>
+            <option value="긴장감 넘치는 사이버펑크 SF 영화풍 (Cyberpunk sci-fi movie style)">사이버펑크·SF 미래 영화풍</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <div class="field-header">
+            <label for="sceneSummaryInput">④ (3차시용) 기-승-전-결 4장면 요약 (선택)</label>
+            <button type="button" class="btn-cheat" onclick="fillCheatSummary()">🎲 요약 예시 채우기</button>
+          </div>
+          <input type="text" id="sceneSummaryInput" oninput="updatePromptWorkspace()" placeholder="예: 기:평화로운 아침 / 승:갑작스런 사건 / 전:최대 위기 / 결:유쾌한 해결" />
+        </div>
+      </section>
+
+      <!-- Right: Prompt Generator -->
+      <section class="card">
+        <div class="card-title">
+          <span>2단계 · Gemini 마스터 프롬프트 작업실</span>
+          <span style="font-size:0.78rem; color:var(--muted);">직접 수정 후 복사 가능</span>
+        </div>
+
+        <div class="tabs" id="promptTabs">
+          <button type="button" class="tab-btn active" onclick="switchTab(this, '2')">2차시용 · 4컷 시나리오 설계</button>
+          <button type="button" class="tab-btn" onclick="switchTab(this, '3')">3차시용 · Canva AI 8장 레시피</button>
+        </div>
+
+        <textarea class="prompt-editor" id="promptEditor" readonly placeholder="왼쪽에서 룰렛을 돌리고 ①, ②번 빈칸을 각 10자 이상 입력하면 Gemini에 붙여넣을 프롬프트가 자동으로 열립니다."></textarea>
+
+        <div class="checklist-box">
+          <label><input type="checkbox" id="chk1" /> 주인공 외형 특징이 구체적인가요?</label>
+          <label><input type="checkbox" id="chk2" /> 카메라 샷·앵글(클로즈업/로우앵글 등)이 포함되었나요?</label>
+        </div>
+
+        <div class="action-grid">
+          <button type="button" class="btn-outline" id="copyActivityBtn" onclick="copyActivitySummary()" disabled>📋 1차시 활동지 요약 복사</button>
+          <button type="button" class="btn-primary" id="copyPromptBtn" onclick="copyMasterPrompt()" disabled>✨ Gemini 프롬프트 복사</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Teacher Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <div class="card-title">
+        <span>⚙️ 교사용 룰렛 키워드 커스텀 설정</span>
+        <button type="button" class="btn-outline" onclick="closeSettingsModal()">닫기 ✕</button>
+      </div>
+      <p style="font-size:0.84rem; color:var(--muted);">
+        한 줄에 하나씩 입력하세요. 슬롯 A는 <strong>과목:키워드</strong> 형식으로 작성합니다. (예: <code>과학:세포 분열</code>)
+      </p>
+      <div class="field-group">
+        <label style="font-size:0.85rem; font-weight:700;">SLOT A · 교과서 팩트 목록</label>
+        <textarea id="slotAEditor"></textarea>
+      </div>
+      <div class="field-group">
+        <label style="font-size:0.85rem; font-weight:700;">SLOT B · 사고 확장 IF 조건 목록</label>
+        <textarea id="slotBEditor"></textarea>
+      </div>
+      <div class="action-grid">
+        <button type="button" class="btn-outline" onclick="resetDefaultKeywords()">기본값(32종·30종)으로 초기화</button>
+        <button type="button" class="btn-primary" onclick="saveSettingsModal()">저장하고 적용하기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">클립보드에 복사되었습니다!</div>
+
+  <script>
+    var STORAGE_VERSION = 'if_roulette_v7_expanded_positive_30';
+
+    var DEFAULT_SLOT_A = [
+      { subject: '역사', text: '세종대왕과 한글 창제' },
+      { subject: '역사', text: '이순신 장군과 거북선' },
+      { subject: '역사', text: '조선시대 신분제(양반과 상민)' },
+      { subject: '역사', text: '훈민정음 해례본과 금속활자' },
+      { subject: '과학', text: '식물의 광합성 작용' },
+      { subject: '과학', text: '뉴턴의 만유인력(중력)' },
+      { subject: '과학', text: '지구의 자전과 공전' },
+      { subject: '과학', text: '화산 폭발과 판 구조론' },
+      { subject: '국어', text: '수학의 이차방정식과 함수' },
+      { subject: '사회', text: '학교와 정기고사(시험)' },
+      { subject: '국어', text: '고전 소설(홍길동전/춘향전)' },
+      { subject: '기술·정보', text: '스마트폰과 SNS 알고리즘' },
+      { subject: '역사', text: '고구려 벽화와 수렵도' },
+      { subject: '역사', text: '신라 선덕여왕과 첨성대' },
+      { subject: '역사', text: '일제강점기 독립신문' },
+      { subject: '역사', text: '산업혁명과 증기기관' },
+      { subject: '과학', text: '세포 분열과 염색체' },
+      { subject: '과학', text: '전기와 자기장(자석)' },
+      { subject: '과학', text: '빛의 굴절과 볼록렌즈' },
+      { subject: '과학', text: '혈액 순환과 심장' },
+      { subject: '국어', text: '윤동주의 별 헤는 밤' },
+      { subject: '국어', text: '단어와 품사(명사·동사)' },
+      { subject: '국어', text: '토론과 설득의 전략' },
+      { subject: '사회', text: '헌법과 기본권(인권)' },
+      { subject: '사회', text: '기후 위기와 탄소 중립' },
+      { subject: '사회', text: '환율과 세계 무역' },
+      { subject: '사회', text: '인구 피라미드와 고령화' },
+      { subject: '기술·정보', text: '3D 프린터와 시제품' },
+      { subject: '기술·정보', text: '자율주행 자동차 센서' },
+      { subject: '기술·정보', text: '알고리즘과 이진수(0과 1)' },
+      { subject: '음악·미술', text: '베토벤의 운명 교향곡' },
+      { subject: '음악·미술', text: '피카소의 입체파 초상화' }
+    ];
+
+    var DEFAULT_SLOT_B = [
+      '~에 스마트폰과 초고속 와이파이가 있었다면?',
+      '~가 정반대 방향으로 작동한다면?',
+      '~를 귀여운 동물이나 사물이 대신한다면?',
+      '~이 2026년 우리 반 교실에 깜짝 등장한다면?',
+      '~의 크기가 100배 커지거나 작아진다면?',
+      '~을 AI 로봇 파트너와 함께 해결한다면?',
+      '~이 학교 급식이나 디저트 메뉴로 나온다면?',
+      '~에 감정과 목소리가 생겨 사람과 대화한다면?',
+      '~이 100년 뒤 미래 박물관의 체험 유물이 된다면?',
+      '~이 음악이나 춤으로만 소통할 수 있다면?',
+      '~이 날씨(비·눈·무지개)처럼 하늘에서 내린다면?',
+      '~의 주인공과 조연의 역할이 뒤바뀐다면?',
+      '~이 보드게임이나 RPG 게임의 규칙으로 바뀐다면?',
+      '~이 맛있는 간식이나 음료수처럼 즐길 수 있다면?',
+      '~이 거대한 테마파크(놀이공원)로 변신한다면?',
+      '~이 반짝이는 무지갯빛 색깔과 향기를 가진다면?',
+      '~이 거울 속 평행우주와 현실을 잇는 문이 된다면?',
+      '~을 만지는 순간 과거(또는 미래)로 시간 여행을 한다면?',
+      '~이 반려동물처럼 주인을 졸졸 따라다닌다면?',
+      '~이 전 세계 사람들이 함께 푸는 협동 퀘스트가 된다면?',
+      '~이 하늘을 둥둥 떠다니는 구름 섬 위에 있다면?',
+      '~이 K-팝 아이돌의 무대 컨셉이나 웹툰으로 제작된다면?',
+      '~이 하루 동안만 초능력처럼 누구에게나 주어진다면?',
+      '~이 깊은 바닷속이나 우주 정거장에서 벌어진다면?',
+      '~이 말하지 않아도 서로의 마음을 읽는 신호가 된다면?',
+      '~이 레고 블록처럼 마음대로 조립하고 바꿀 수 있다면?',
+      '~이 전 세계 축제나 올림픽의 정식 종목이 된다면?',
+      '~이 동화 속 세상과 현실 세계를 섞어 놓는다면?',
+      '~이 밤하늘의 별자리나 새로운 행성으로 태어난다면?',
+      '~이 우리 동네 편의점이나 문구점에서 팔고 있다면?'
+    ];
+
+    var slotAData = DEFAULT_SLOT_A.slice();
+    var slotBData = DEFAULT_SLOT_B.slice();
+    var currentFilter = '전체';
+    var selectedA = null;
+    var selectedB = null;
+    var rerollACount = 1;
+    var rerollBCount = 1;
+    var activeTab = '2';
+    var cheatChangeIdx = 0;
+    var cheatPersonaIdx = 0;
+    var cheatSummaryIdx = 0;
+    var isSpinningA = false;
+    var isSpinningB = false;
+
+    // Load saved data safely
+    (function initData() {
+      try {
+        var saved = window.localStorage ? localStorage.getItem(STORAGE_VERSION) : null;
+        if (saved) {
+          var parsed = JSON.parse(saved);
+          if (parsed && Array.isArray(parsed.slotA) && parsed.slotA.length > 0 &&
+              Array.isArray(parsed.slotB) && parsed.slotB.length > 0) {
+            slotAData = parsed.slotA;
+            slotBData = parsed.slotB;
+          }
+        }
+      } catch (e) {
+        slotAData = DEFAULT_SLOT_A.slice();
+        slotBData = DEFAULT_SLOT_B.slice();
+      }
+    })();
+
+    function saveData() {
+      try {
+        if (window.localStorage) {
+          localStorage.setItem(STORAGE_VERSION, JSON.stringify({
+            slotA: slotAData,
+            slotB: slotBData
+          }));
+        }
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      var toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(function() {
+        toast.classList.remove('show');
+      }, 2400);
+    }
+
+    function copyToClipboard(text, successMsg) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text)
+          .then(function() { showToast(successMsg); })
+          .catch(function() { fallbackCopy(text, successMsg); });
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      var tempArea = document.createElement('textarea');
+      tempArea.value = text;
+      tempArea.style.position = 'fixed';
+      tempArea.style.left = '-9999px';
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (err) {
+        showToast('복사에 실패했습니다. 텍스트 창에서 직접 Ctrl+C 해주세요.');
+      }
+      document.body.removeChild(tempArea);
+    }
+
+    function getFilteredSlotA() {
+      if (!Array.isArray(slotAData) || slotAData.length === 0) {
+        return DEFAULT_SLOT_A;
+      }
+      if (currentFilter === '전체') return slotAData;
+      var filtered = slotAData.filter(function(item) {
+        return item.subject === currentFilter;
+      });
+      return filtered.length > 0 ? filtered : slotAData;
+    }
+
+    function getSafeSlotB() {
+      return (Array.isArray(slotBData) && slotBData.length > 0) ? slotBData : DEFAULT_SLOT_B;
+    }
+
+    function getCombinedText() {
+      if (!selectedA || !selectedB) return '';
+      return '[' + selectedA.text + ']에 \'' + selectedB.replace(/^~/, '') + '\' 조건이 적용된 세계';
+    }
+
+    function updateSpinButtonState() {
+      var btn = document.getElementById('spinAllBtn');
+      if (btn) btn.disabled = isSpinningA || isSpinningB;
+    }
+
+    function animateSlot(displayId, items, isSlotA, callback) {
+      var displayEl = document.getElementById(displayId);
+      var subjectEl = document.getElementById('slotASubject');
+      if (!displayEl || !items || items.length === 0) return;
+
+      if (isSlotA) isSpinningA = true;
+      else isSpinningB = true;
+      updateSpinButtonState();
+
+      displayEl.classList.add('rolling');
+      var ticks = 0;
+      var maxTicks = 12;
+
+      var timer = setInterval(function() {
+        var randItem = items[Math.floor(Math.random() * items.length)];
+        if (randItem) {
+          if (isSlotA) {
+            if (subjectEl) subjectEl.textContent = randItem.subject || '과목';
+            displayEl.textContent = randItem.text || '';
+          } else {
+            displayEl.textContent = randItem;
+          }
+        }
+        ticks++;
+        if (ticks >= maxTicks) {
+          clearInterval(timer);
+          displayEl.classList.remove('rolling');
+          var finalItem = items[Math.floor(Math.random() * items.length)];
+          if (isSlotA) isSpinningA = false;
+          else isSpinningB = false;
+          updateSpinButtonState();
+          callback(finalItem);
+        }
+      }, 50);
+    }
+
+    function updateRerollUI() {
+      var infoA = document.getElementById('rerollAInfo');
+      var infoB = document.getElementById('rerollBInfo');
+      var btnA = document.getElementById('rerollABtn');
+      var btnB = document.getElementById('rerollBBtn');
+
+      if (infoA) infoA.textContent = '리롤 기회: ' + rerollACount + '회 남음';
+      if (infoB) infoB.textContent = '리롤 기회: ' + rerollBCount + '회 남음';
+      if (btnA) btnA.disabled = isSpinningA || !selectedA || rerollACount <= 0;
+      if (btnB) btnB.disabled = isSpinningB || !selectedB || rerollBCount <= 0;
+    }
+
+    function updateCombinedBanner() {
+      var banner = document.getElementById('combinedBanner');
+      if (banner && selectedA && selectedB) {
+        banner.innerHTML = '✨ 오늘의 IF 설정: <strong>' + selectedA.text + '</strong> × <strong>' + selectedB + '</strong>';
+        updatePromptWorkspace();
+      }
+    }
+
+    function spinAll() {
+      if (isSpinningA || isSpinningB) return;
+
+      var poolA = getFilteredSlotA();
+      var poolB = getSafeSlotB();
+      rerollACount = 1;
+      rerollBCount = 1;
+
+      var btnA = document.getElementById('rerollABtn');
+      var btnB = document.getElementById('rerollBBtn');
+      if (btnA) btnA.disabled = true;
+      if (btnB) btnB.disabled = true;
+
+      animateSlot('slotADisplay', poolA, true, function(itemA) {
+        selectedA = itemA;
+        var subjectEl = document.getElementById('slotASubject');
+        var displayEl = document.getElementById('slotADisplay');
+        if (subjectEl) subjectEl.textContent = itemA.subject;
+        if (displayEl) displayEl.textContent = itemA.text;
+        updateRerollUI();
+        updateCombinedBanner();
+      });
+
+      animateSlot('slotBDisplay', poolB, false, function(itemB) {
+        selectedB = itemB;
+        var displayEl = document.getElementById('slotBDisplay');
+        if (displayEl) displayEl.textContent = itemB;
+        updateRerollUI();
+        updateCombinedBanner();
+      });
+    }
+
+    function rerollA() {
+      if (isSpinningA || rerollACount <= 0) return;
+      rerollACount--;
+      var btnA = document.getElementById('rerollABtn');
+      if (btnA) btnA.disabled = true;
+
+      animateSlot('slotADisplay', getFilteredSlotA(), true, function(itemA) {
+        selectedA = itemA;
+        var subjectEl = document.getElementById('slotASubject');
+        var displayEl = document.getElementById('slotADisplay');
+        if (subjectEl) subjectEl.textContent = itemA.subject;
+        if (displayEl) displayEl.textContent = itemA.text;
+        updateRerollUI();
+        updateCombinedBanner();
+      });
+    }
+
+    function rerollB() {
+      if (isSpinningB || rerollBCount <= 0) return;
+      rerollBCount--;
+      var btnB = document.getElementById('rerollBBtn');
+      if (btnB) btnB.disabled = true;
+
+      animateSlot('slotBDisplay', getSafeSlotB(), false, function(itemB) {
+        selectedB = itemB;
+        var displayEl = document.getElementById('slotBDisplay');
+        if (displayEl) displayEl.textContent = itemB;
+        updateRerollUI();
+        updateCombinedBanner();
+      });
+    }
+
+    function setFilter(btnEl, filterName) {
+      var buttons = document.querySelectorAll('.filter-btn');
+      for (var i = 0; i < buttons.length; i++) {
+        buttons[i].classList.remove('active');
+      }
+      if (btnEl) btnEl.classList.add('active');
+      currentFilter = filterName;
+      showToast('과목 필터: ' + filterName + ' 선택됨');
+    }
+
+    function fillCheatChange() {
+      var topic = selectedA ? selectedA.text : '교과서 속 사건';
+      var cond = selectedB ? selectedB.replace(/^~/, '') : '전혀 다르게 바뀐다면';
+      var templates = [
+        '[' + topic + ']에 \'' + cond + '\' 규칙이 적용되어, [학교 교실과 친구들의 일상]이 축제처럼 신나게 바뀜',
+        '[' + topic + '] 덕분에 [어려웠던 공부와 생활]이 재미있는 놀이처럼 변해서 모두가 [새로운 방식]으로 협력함',
+        '[' + topic + ']이 우리 동네에 나타나면서 [평범하던 중학교 3학년 교실]이 순식간에 [상상력 실험실]로 변신함'
+      ];
+      var input = document.getElementById('changeInput');
+      if (input) {
+        input.value = templates[cheatChangeIdx % templates.length];
+        cheatChangeIdx++;
+        updatePromptWorkspace();
+        showToast('예시가 채워졌습니다! [괄호] 안의 단어를 내 아이디어로 고쳐보세요.');
+      }
+    }
+
+    function fillCheatPersona() {
+      var personas = [
+        '교복 위에 [검정 후드티]를 입고 [스마트폰]을 꽉 쥔 16세 중3 남학생 [\'민준\']',
+        '동그란 안경에 [호기심 가득한] 눈빛으로 주변을 탐험하는 16세 중3 여학생 [\'서연\']',
+        '[낡은 고글]을 머리에 쓰고 엉뚱한 발명품을 꺼내는 [유쾌한 AI 로봇 \'삐뽀\']',
+        '[조선시대 갓과 도포] 차림으로 현대 편의점 간식을 탐방하는 [10대 선비 \'돌쇠\']'
+      ];
+      var input = document.getElementById('personaInput');
+      if (input) {
+        input.value = personas[cheatPersonaIdx % personas.length];
+        cheatPersonaIdx++;
+        updatePromptWorkspace();
+        showToast('주인공 예시가 채워졌습니다! 이름과 소품을 내 스타일로 바꿔보세요.');
+      }
+    }
+
+    function fillCheatSummary() {
+      var summaries = [
+        '기: 평화로운 등굣길에 신기한 현상을 발견함 / 승: 친구들과 함께 규칙을 실험하며 재미있는 사건이 펼쳐짐 / 전: 예상치 못한 돌발 상황이 생겨 힘을 모음 / 결: 기발한 아이디어로 멋지게 해결하고 축제를 즐김',
+        '기: 평범한 급식 시간, 깜짝 놀랄 변화가 시작됨 / 승: 주인공이 비밀을 풀기 위해 즐거운 모험에 나섬 / 전: 결정적 순간에 엉뚱한 실수가 벌어짐 / 결: 모두의 재치로 반전 성공을 거둠'
+      ];
+      var input = document.getElementById('sceneSummaryInput');
+      if (input) {
+        input.value = summaries[cheatSummaryIdx % summaries.length];
+        cheatSummaryIdx++;
+        updatePromptWorkspace();
+        showToast('기-승-전-결 요약 예시가 채워졌습니다! 비글 생성기로 바로 넘길 수 있습니다.');
+      }
+    }
+
+    function appendChip(text) {
+      var input = document.getElementById('personaInput');
+      if (!input) return;
+      var current = input.value.trim();
+      input.value = current ? (current + ', ' + text) : text;
+      updatePromptWorkspace();
+    }
+
+    function switchTab(tabEl, tabId) {
+      var tabs = document.querySelectorAll('.tab-btn');
+      for (var i = 0; i < tabs.length; i++) {
+        tabs[i].classList.remove('active');
+      }
+      if (tabEl) tabEl.classList.add('active');
+      activeTab = tabId;
+      updatePromptWorkspace();
+    }
+
+    function buildPromptText() {
+      var ifSetting = getCombinedText();
+      var changeVal = document.getElementById('changeInput').value.trim();
+      var personaVal = document.getElementById('personaInput').value.trim();
+      var styleVal = document.getElementById('styleSelect').value;
+      var summaryVal = document.getElementById('sceneSummaryInput').value.trim() || '(2차시 시나리오 내용을 바탕으로 기-승-전-결 구성)';
+
+      if (activeTab === '2') {
+        return '# Role\n' +
+          '너는 AI 영상 제작을 위한 전문 시나리오 작가이자 스토리보드 아티스트야.\n\n' +
+          '# Task\n' +
+          '아래 [Input Data]를 바탕으로, 영상 생성 AI가 이해할 수 있도록 \'기-승-전-결\' 4단계 시나리오를 설계해줘.\n' +
+          '각 장면은 시작(Start)과 끝(End)의 변화가 드러나도록 다음 5가지 요소를 반드시 포함해 작성해줘.\n' +
+          '1) 장소: 공간의 배경과 시간대\n' +
+          '2) 인물·상황: 주인공의 상태와 핵심 행동\n' +
+          '3) 카메라: 샷 크기(클로즈업/미디엄/와이드), 앵글(하이/아이/로우)\n' +
+          '4) 감정·분위기: 조명(하이키/로우키)과 정서적 톤\n' +
+          '5) 전환: 다음 장면으로 이어지는 시각적 연결고리\n\n' +
+          '# Input Data\n' +
+          '- IF 설정: ' + ifSetting + '\n' +
+          '- 세계에서 가장 달라지는 것: ' + changeVal + '\n' +
+          '- 주인공 비주얼 페르소나: ' + personaVal + '\n' +
+          '- 시각 스타일: ' + styleVal;
+      } else {
+        return '# Role\n' +
+          '너는 이미지 생성 AI(Canva AI)의 프롬프트 작성 전문가야.\n\n' +
+          '# Task\n' +
+          '아래 설정을 바탕으로 \'기-승-전-결\' 4개 장면의 시작(Start)과 끝(End) 이미지 총 8장을 생성할 수 있는 프롬프트를 작성해줘.\n' +
+          '1) 8장의 이미지 속 주인공 외모가 바뀌지 않도록, 모든 프롬프트 맨 앞에 붙일 공통 고정 문구(Prompt Prefix)를 영문으로 먼저 정의해줘.\n' +
+          '2) 각 장면(1_Start, 1_End ~ 4_Start, 4_End)마다 [Prompt Prefix] + [행동·배경·카메라·조명·화풍] 구조의 영문 프롬프트와 한국어 해석을 함께 출력해줘.\n\n' +
+          '# Input Data\n' +
+          '- IF 설정: ' + ifSetting + '\n' +
+          '- 주인공 비주얼 페르소나: ' + personaVal + '\n' +
+          '- 시각 스타일: ' + styleVal + '\n' +
+          '- 4장면 요약: ' + summaryVal;
+      }
+    }
+
+    function updatePromptWorkspace() {
+      var changeInput = document.getElementById('changeInput');
+      var personaInput = document.getElementById('personaInput');
+      var changeCount = document.getElementById('changeCount');
+      var personaCount = document.getElementById('personaCount');
+      var gateBadge = document.getElementById('gateBadge');
+      var promptEditor = document.getElementById('promptEditor');
+      var copyPromptBtn = document.getElementById('copyPromptBtn');
+      var copyActivityBtn = document.getElementById('copyActivityBtn');
+
+      var cLen = changeInput.value.trim().length;
+      var pLen = personaInput.value.trim().length;
+
+      changeCount.textContent = cLen + ' / 10자 이상';
+      changeCount.classList.toggle('ok', cLen >= 10);
+
+      personaCount.textContent = pLen + ' / 10자 이상';
+      personaCount.classList.toggle('ok', pLen >= 10);
+
+      var hasSpin = Boolean(selectedA && selectedB);
+      var isUnlocked = hasSpin && cLen >= 10 && pLen >= 10;
+
+      if (isUnlocked) {
+        gateBadge.textContent = '🔓 잠금 해제됨';
+        gateBadge.className = 'step-badge badge-unlocked';
+        promptEditor.readOnly = false;
+        promptEditor.value = buildPromptText();
+        copyPromptBtn.disabled = false;
+        copyActivityBtn.disabled = false;
+      } else {
+        gateBadge.textContent = hasSpin ? '🔒 잠금 (각 10자 이상 입력)' : '🔒 먼저 룰렛을 돌리세요';
+        gateBadge.className = 'step-badge badge-locked';
+        promptEditor.readOnly = true;
+        promptEditor.value = '';
+        copyPromptBtn.disabled = true;
+        copyActivityBtn.disabled = true;
+      }
+    }
+
+    function copyMasterPrompt() {
+      var promptEditor = document.getElementById('promptEditor');
+      copyToClipboard(promptEditor.value, 'Gemini 마스터 프롬프트가 복사되었습니다! Gemini에 붙여넣으세요.');
+    }
+
+    function copyActivitySummary() {
+      var styleSelect = document.getElementById('styleSelect');
+      var summary = '[IF 설정] ' + selectedA.text + ' × ' + selectedB + '\n' +
+        '[가장 달라지는 것] ' + document.getElementById('changeInput').value.trim() + '\n' +
+        '[주인공 페르소나] ' + document.getElementById('personaInput').value.trim() + '\n' +
+        '[시각 스타일] ' + styleSelect.options[styleSelect.selectedIndex].text;
+      copyToClipboard(summary, '학습활동지 제출용 요약 텍스트가 복사되었습니다!');
+    }
+
+    function openSettingsModal() {
+      var modal = document.getElementById('settingsModal');
+      var slotAEditor = document.getElementById('slotAEditor');
+      var slotBEditor = document.getElementById('slotBEditor');
+      slotAEditor.value = slotAData.map(function(item) {
+        return item.subject + ':' + item.text;
+      }).join('\n');
+      slotBEditor.value = slotBData.join('\n');
+      modal.classList.add('open');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.remove('open');
+    }
+
+    function saveSettingsModal() {
+      var slotAEditor = document.getElementById('slotAEditor');
+      var slotBEditor = document.getElementById('slotBEditor');
+
+      var parsedA = slotAEditor.value.split('\n')
+        .map(function(line) { return line.trim(); })
+        .filter(Boolean)
+        .map(function(line) {
+          var idx = line.indexOf(':');
+          if (idx > 0) {
+            return { subject: line.slice(0, idx).trim(), text: line.slice(idx + 1).trim() };
+          }
+          return { subject: '기타', text: line };
+        });
+
+      var parsedB = slotBEditor.value.split('\n')
+        .map(function(line) { return line.trim(); })
+        .filter(Boolean);
+
+      if (parsedA.length > 0 && parsedB.length > 0) {
+        slotAData = parsedA;
+        slotBData = parsedB;
+        saveData();
+        closeSettingsModal();
+        showToast('저장 완료! (슬롯 A: ' + slotAData.length + '개, 슬롯 B: ' + slotBData.length + '개)');
+      } else {
+        alert('슬롯 A와 B에 각각 최소 1개 이상의 항목이 있어야 합니다.');
+      }
+    }
+
+    function resetDefaultKeywords() {
+      slotAData = DEFAULT_SLOT_A.slice();
+      slotBData = DEFAULT_SLOT_B.slice();
+      saveData();
+      document.getElementById('slotAEditor').value = slotAData.map(function(item) {
+        return item.subject + ':' + item.text;
+      }).join('\n');
+      document.getElementById('slotBEditor').value = slotBData.join('\n');
+      showToast('기본값(32종·30종)으로 초기화되었습니다.');
+    }
+  </script>
+</body>
+</html>
